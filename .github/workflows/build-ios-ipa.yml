@@ -1,0 +1,61 @@
+name: Build DSM YouTube iOS (.ipa)
+
+on:
+  push:
+    branches: [ main, master ]
+    paths:
+      - 'ios/**'
+      - '.github/workflows/build-ios-ipa.yml'
+  workflow_dispatch:
+
+jobs:
+  build-ipa:
+    name: Build Unsigned iOS IPA
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: Build Release .app for iPhone (arm64)
+        working-directory: ios
+        run: |
+          xcodebuild \
+            -project DSMYouTube.xcodeproj \
+            -scheme DSMYouTube \
+            -configuration Release \
+            -sdk iphoneos \
+            -arch arm64 \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package .ipa
+        working-directory: ios
+        run: |
+          mkdir -p dist/Payload
+          APP_PATH=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" | head -n 1)
+          if [ -z "$APP_PATH" ]; then
+            echo "ERROR: Built .app bundle not found!"
+            exit 1
+          fi
+          cp -R "$APP_PATH" dist/Payload/
+          cd dist
+          zip -qry "DSM-YouTube-V2026-12-06.ipa" Payload
+          ls -lh "DSM-YouTube-V2026-12-06.ipa"
+
+      - name: Upload DSM-YouTube iOS IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: DSM-YouTube-iOS-IPA
+          path: ios/dist/DSM-YouTube-V2026-12-06.ipa
+          retention-days: 30
