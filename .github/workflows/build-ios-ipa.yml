@@ -41,7 +41,7 @@ jobs:
             CODE_SIGN_IDENTITY="" \
             build
 
-      - name: Package .ipa
+      - name: Ad-hoc sign & Package .ipa
         working-directory: ios
         run: |
           mkdir -p dist/Payload
@@ -50,6 +50,7 @@ jobs:
             echo "ERROR: Built .app bundle not found!"
             exit 1
           fi
+          codesign --force --deep --sign - "$APP_PATH"
           cp -R "$APP_PATH" dist/Payload/
           cd dist
           zip -qry "DSM-YouTube-V2026-12-06.ipa" Payload
